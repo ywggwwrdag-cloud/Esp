@@ -1,0 +1,57 @@
+-- ============================================
+-- PLAYER HIGHLIGHT SCRIPT (Server Script)
+-- Place this in ServerScriptService
+-- Highlights ALL players with a glowing effect
+-- ============================================
+
+local Players = game:GetService("Players")
+
+-- Customize these colors and settings
+local HIGHLIGHT_NAME = "PlayerHighlight"
+local FILL_COLOR = Color3.fromRGB(0, 170, 255)      -- Cyan (inside color)
+local OUTLINE_COLOR = Color3.fromRGB(255, 255, 255) -- White outline
+local FILL_TRANSPARENCY = 0.5                       -- 0 = solid, 1 = invisible
+local OUTLINE_TRANSPARENCY = 0                      -- 0 = fully visible outline
+
+local function addHighlight(character)
+    -- Don't add duplicate highlights
+    if character:FindFirstChild(HIGHLIGHT_NAME) then
+        return
+    end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = HIGHLIGHT_NAME
+    highlight.Adornee = character
+    highlight.FillColor = FILL_COLOR
+    highlight.OutlineColor = OUTLINE_COLOR
+    highlight.FillTransparency = FILL_TRANSPARENCY
+    highlight.OutlineTransparency = OUTLINE_TRANSPARENCY
+    
+    -- AlwaysOnTop = visible even through walls (like ESP style)
+    -- Change to Enum.HighlightDepthMode.Occluded if you only want it visible when not blocked
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    
+    highlight.Parent = character
+end
+
+local function setupPlayer(player)
+    -- When the player spawns or respawns
+    player.CharacterAdded:Connect(function(character)
+        addHighlight(character)
+    end)
+    
+    -- If they already have a character when joining
+    if player.Character then
+        addHighlight(player.Character)
+    end
+end
+
+-- New players joining
+Players.PlayerAdded:Connect(setupPlayer)
+
+-- Players already in the game when the script starts
+for _, player in ipairs(Players:GetPlayers()) do
+    setupPlayer(player)
+end
+
+print("✅ Player Highlight script is running! All players now have a highlight.")
