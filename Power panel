@@ -1,0 +1,531 @@
+-- ============================================
+-- ADMIN PANEL FOR POWER v3.1 - 100x BETTER + Sound ID Player
+-- Roblox LocalScript - Super Powerful Admin GUI
+-- Features: Fly, Infinite Jump, Noclip, God Mode, Speed Boost, 
+--           Show Player Names, Teleport to Player, Play Sound IDs
+-- ============================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+-- ========== CREATE GUI ==========
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AdminPanelForPower"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Toggle Button (top left) - Power style
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Name = "ToggleBtn"
+toggleBtn.Size = UDim2.new(0, 140, 0, 42)
+toggleBtn.Position = UDim2.new(0, 15, 0, 15)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+toggleBtn.TextColor3 = Color3.fromRGB(0, 255, 100)
+toggleBtn.Text = "⚡ Power Panel"
+toggleBtn.Font = Enum.Font.SourceSansBold
+toggleBtn.TextSize = 18
+toggleBtn.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 12)
+toggleCorner.Parent = toggleBtn
+
+-- Main Panel
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 340, 0, 520)
+mainFrame.Position = UDim2.new(0.5, -170, 0.5, -260)
+mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 14)
+mainCorner.Parent = mainFrame
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(0, 200, 80)
+stroke.Thickness = 2
+stroke.Transparency = 0.6
+stroke.Parent = mainFrame
+
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 48)
+titleBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 14)
+titleCorner.Parent = titleBar
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -50, 1, 0)
+title.Position = UDim2.new(0, 18, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "⚡ ADMIN PANEL FOR POWER"
+title.TextColor3 = Color3.fromRGB(0, 255, 120)
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 20
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = titleBar
+
+-- Close Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 36, 0, 36)
+closeBtn.Position = UDim2.new(1, -44, 0, 6)
+closeBtn.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.Font = Enum.Font.SourceSansBold
+closeBtn.TextSize = 20
+closeBtn.Parent = titleBar
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 10)
+closeCorner.Parent = closeBtn
+
+-- Scrolling Content
+local content = Instance.new("ScrollingFrame")
+content.Name = "Content"
+content.Size = UDim2.new(1, -24, 1, -65)
+content.Position = UDim2.new(0, 12, 0, 55)
+content.BackgroundTransparency = 1
+content.ScrollBarThickness = 8
+content.ScrollBarImageColor3 = Color3.fromRGB(0, 200, 80)
+content.CanvasSize = UDim2.new(0, 0, 0, 920)
+content.Parent = mainFrame
+
+-- ========== HELPER: Create Toggle ==========
+local function createToggle(name, yPosition, onToggle)
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 0, 58)
+    container.Position = UDim2.new(0, 0, 0, yPosition)
+    container.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    container.Parent = content
+
+    local containerCorner = Instance.new("UICorner")
+    containerCorner.CornerRadius = UDim.new(0, 10)
+    containerCorner.Parent = container
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 1, -8)
+    btn.Position = UDim2.new(0, 5, 0, 4)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Text = name .. "  •  OFF"
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 17
+    btn.Parent = container
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 8)
+    btnCorner.Parent = btn
+
+    local state = false
+
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        if state then
+            btn.Text = name .. "  •  ON"
+            btn.BackgroundColor3 = Color3.fromRGB(0, 160, 60)
+        else
+            btn.Text = name .. "  •  OFF"
+            btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        end
+        onToggle(state)
+    end)
+    
+    return btn
+end
+
+-- ========== FLY ==========
+local flying = false
+local flyConnection = nil
+local FLY_SPEED = 65
+
+local function toggleFly(enabled)
+    flying = enabled
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    if enabled and root and hum then
+        local bv = Instance.new("BodyVelocity")
+        bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+        bv.Velocity = Vector3.zero
+        bv.Parent = root
+
+        flyConnection = RunService.RenderStepped:Connect(function()
+            if not flying or not root or not root.Parent then
+                if flyConnection then flyConnection:Disconnect() end
+                if bv and bv.Parent then bv:Destroy() end
+                return
+            end
+            local cam = workspace.CurrentCamera
+            local dir = Vector3.zero
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += cam.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= cam.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= cam.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += cam.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then dir -= Vector3.new(0, 1, 0) end
+            bv.Velocity = dir.Magnitude > 0 and dir.Unit * FLY_SPEED or Vector3.zero
+        end)
+        hum.PlatformStand = true
+    else
+        if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+        if root then
+            for _, v in ipairs(root:GetChildren()) do if v:IsA("BodyVelocity") then v:Destroy() end end
+        end
+        if hum then hum.PlatformStand = false end
+    end
+end
+createToggle("Fly", 0, toggleFly)
+
+-- ========== INFINITE JUMP ==========
+local infJumpEnabled = false
+local jumpConnection = nil
+
+local function toggleInfJump(enabled)
+    infJumpEnabled = enabled
+    if enabled then
+        if jumpConnection then jumpConnection:Disconnect() end
+        jumpConnection = UserInputService.JumpRequest:Connect(function()
+            local char = player.Character
+            if char and infJumpEnabled then
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+            end
+        end)
+    else
+        if jumpConnection then jumpConnection:Disconnect() jumpConnection = nil end
+    end
+end
+createToggle("Infinite Jump", 65, toggleInfJump)
+
+-- ========== NOCLIP ==========
+local noclipEnabled = false
+local noclipConnection = nil
+
+local function toggleNoclip(enabled)
+    noclipEnabled = enabled
+    if enabled then
+        noclipConnection = RunService.Stepped:Connect(function()
+            if noclipEnabled and player.Character then
+                for _, part in ipairs(player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then part.CanCollide = false end
+                end
+            end
+        end)
+    else
+        if noclipConnection then noclipConnection:Disconnect() noclipConnection = nil end
+        if player.Character then
+            for _, part in ipairs(player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = true end
+            end
+        end
+    end
+end
+createToggle("Noclip (Walk Through Walls)", 130, toggleNoclip)
+
+-- ========== GOD MODE ==========
+local godModeEnabled = false
+
+local function toggleGodMode(enabled)
+    godModeEnabled = enabled
+    local char = player.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    if enabled then
+        hum.MaxHealth = math.huge
+        hum.Health = math.huge
+        hum.HealthChanged:Connect(function()
+            if godModeEnabled and hum.Health < hum.MaxHealth then
+                hum.Health = hum.MaxHealth
+            end
+        end)
+    else
+        hum.MaxHealth = 100
+        hum.Health = 100
+    end
+end
+createToggle("God Mode (Invincible)", 195, toggleGodMode)
+
+-- ========== SPEED BOOST ==========
+local speedOn = false
+local NORMAL_SPEED = 16
+local BOOST_SPEED = 150
+
+local function toggleSpeed(enabled)
+    speedOn = enabled
+    local char = player.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = enabled and BOOST_SPEED or NORMAL_SPEED end
+    end
+end
+createToggle("Speed Boost (Super Fast)", 260, toggleSpeed)
+
+-- ========== SHOW PLAYER NAMES ==========
+local showingNames = false
+local nameTags = {}
+local playerCharConnections = {}
+
+local function createNameTag(targetPlayer)
+    if not showingNames then return end
+    if nameTags[targetPlayer] then nameTags[targetPlayer]:Destroy() end
+    local char = targetPlayer.Character
+    if not char then return end
+    local head = char:FindFirstChild("Head")
+    if not head then return end
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "PowerNameTag"
+    billboard.Size = UDim2.new(0, 240, 0, 58)
+    billboard.StudsOffset = Vector3.new(0, 4, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = head
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = "⚡ " .. targetPlayer.DisplayName .. "\n(@" .. targetPlayer.Name .. ")"
+    label.TextColor3 = Color3.fromRGB(0, 255, 120)
+    label.TextStrokeTransparency = 0.1
+    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    label.Font = Enum.Font.SourceSansBold
+    label.TextSize = 14
+    label.TextYAlignment = Enum.TextYAlignment.Center
+    label.Parent = billboard
+
+    nameTags[targetPlayer] = billboard
+end
+
+local function removeNameTag(targetPlayer)
+    if nameTags[targetPlayer] then nameTags[targetPlayer]:Destroy() nameTags[targetPlayer] = nil end
+end
+
+local function togglePlayerNames(enabled)
+    showingNames = enabled
+    if enabled then
+        for _, p in ipairs(Players:GetPlayers()) do
+            createNameTag(p)
+            if not playerCharConnections[p] then
+                playerCharConnections[p] = p.CharacterAdded:Connect(function()
+                    if showingNames then task.wait(0.1) createNameTag(p) end
+                end)
+            end
+        end
+    else
+        for plr, _ in pairs(nameTags) do removeNameTag(plr) end
+        nameTags = {}
+    end
+end
+
+Players.PlayerAdded:Connect(function(newPlayer)
+    if showingNames then createNameTag(newPlayer) end
+    newPlayer.CharacterAdded:Connect(function()
+        if showingNames then task.wait(0.1) createNameTag(newPlayer) end
+    end)
+end)
+createToggle("Show Player Names (ESP)", 325, togglePlayerNames)
+
+-- ========== TELEPORT TO PLAYER ==========
+local tpFrame = Instance.new("Frame")
+tpFrame.Size = UDim2.new(1, 0, 0, 135)
+tpFrame.Position = UDim2.new(0, 0, 0, 395)
+tpFrame.BackgroundTransparency = 1
+tpFrame.Parent = content
+
+local tpLabel = Instance.new("TextLabel")
+tpLabel.Size = UDim2.new(1, 0, 0, 28)
+tpLabel.BackgroundTransparency = 1
+tpLabel.Text = "⚡ Teleport to Player"
+tpLabel.TextColor3 = Color3.fromRGB(0, 255, 120)
+tpLabel.Font = Enum.Font.SourceSansBold
+tpLabel.TextSize = 16
+tpLabel.Parent = tpFrame
+
+local nameBox = Instance.new("TextBox")
+nameBox.Size = UDim2.new(1, 0, 0, 40)
+nameBox.Position = UDim2.new(0, 0, 0, 32)
+nameBox.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+nameBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+nameBox.PlaceholderText = "Type player name..."
+nameBox.Font = Enum.Font.SourceSans
+nameBox.TextSize = 16
+nameBox.ClearTextOnFocus = false
+nameBox.Parent = tpFrame
+
+local nameCorner = Instance.new("UICorner")
+nameCorner.CornerRadius = UDim.new(0, 8)
+nameCorner.Parent = nameBox
+
+local tpBtn = Instance.new("TextButton")
+tpBtn.Size = UDim2.new(1, 0, 0, 44)
+tpBtn.Position = UDim2.new(0, 0, 0, 80)
+tpBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
+tpBtn.Text = "TELEPORT NOW"
+tpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+tpBtn.Font = Enum.Font.SourceSansBold
+tpBtn.TextSize = 17
+tpBtn.Parent = tpFrame
+
+local tpCorner = Instance.new("UICorner")
+tpCorner.CornerRadius = UDim.new(0, 10)
+tpCorner.Parent = tpBtn
+
+tpBtn.MouseButton1Click:Connect(function()
+    local search = string.lower(nameBox.Text)
+    if search == "" then return end
+    local target = nil
+    for _, p in ipairs(Players:GetPlayers()) do
+        if string.find(string.lower(p.Name), search, 1, true) or string.find(string.lower(p.DisplayName), search, 1, true) then
+            target = p break
+        end
+    end
+    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if myRoot then myRoot.CFrame = target.Character.HumanoidRootPart.CFrame + Vector3.new(0, 7, 0) end
+    else
+        tpBtn.Text = "Player not found!"
+        tpBtn.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+        task.wait(1.3)
+        tpBtn.Text = "TELEPORT NOW"
+        tpBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
+    end
+end)
+
+-- ========== PLAY SOUND ID (NEW FEATURE) ==========
+local soundFrame = Instance.new("Frame")
+soundFrame.Size = UDim2.new(1, 0, 0, 140)
+soundFrame.Position = UDim2.new(0, 0, 0, 545)
+soundFrame.BackgroundTransparency = 1
+soundFrame.Parent = content
+
+local soundLabel = Instance.new("TextLabel")
+soundLabel.Size = UDim2.new(1, 0, 0, 28)
+soundLabel.BackgroundTransparency = 1
+soundLabel.Text = "⚡ Play Sound ID"
+soundLabel.TextColor3 = Color3.fromRGB(0, 255, 120)
+soundLabel.Font = Enum.Font.SourceSansBold
+soundLabel.TextSize = 16
+soundLabel.Parent = soundFrame
+
+local soundBox = Instance.new("TextBox")
+soundBox.Size = UDim2.new(1, 0, 0, 40)
+soundBox.Position = UDim2.new(0, 0, 0, 32)
+soundBox.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+soundBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+soundBox.PlaceholderText = "Sound ID (numbers only)"
+soundBox.Font = Enum.Font.SourceSans
+soundBox.TextSize = 16
+soundBox.ClearTextOnFocus = false
+soundBox.Parent = soundFrame
+
+local soundCorner = Instance.new("UICorner")
+soundCorner.CornerRadius = UDim.new(0, 8)
+soundCorner.Parent = soundBox
+
+local playSoundBtn = Instance.new("TextButton")
+playSoundBtn.Size = UDim2.new(1, 0, 0, 44)
+playSoundBtn.Position = UDim2.new(0, 0, 0, 82)
+playSoundBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
+playSoundBtn.Text = "PLAY SOUND"
+playSoundBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+playSoundBtn.Font = Enum.Font.SourceSansBold
+playSoundBtn.TextSize = 17
+playSoundBtn.Parent = soundFrame
+
+local playSoundCorner = Instance.new("UICorner")
+playSoundCorner.CornerRadius = UDim.new(0, 10)
+playSoundCorner.Parent = playSoundBtn
+
+playSoundBtn.MouseButton1Click:Connect(function()
+    local id = tonumber(soundBox.Text)
+    if not id or id <= 0 then
+        playSoundBtn.Text = "Invalid ID!"
+        playSoundBtn.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+        task.wait(1.2)
+        playSoundBtn.Text = "PLAY SOUND"
+        playSoundBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
+        return
+    end
+
+    local sound = Instance.new("Sound")
+    sound.SoundId = "rbxassetid://" .. id
+    sound.Volume = 2
+    sound.Parent = workspace
+
+    sound:Play()
+    playSoundBtn.Text = "Playing..."
+    task.wait(0.8)
+    playSoundBtn.Text = "PLAY SOUND"
+
+    sound.Ended:Connect(function()
+        sound:Destroy()
+    end)
+end)
+
+-- ========== DRAGGABLE ==========
+local dragging = false
+local dragStart, startPos = nil, nil
+
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+    end
+end)
+
+titleBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- ========== OPEN / CLOSE ==========
+toggleBtn.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+    mainFrame.Visible = false
+end)
+
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.Escape and mainFrame.Visible then
+        mainFrame.Visible = false
+    end
+end)
+
+-- ========== RESPAWN HANDLER ==========
+player.CharacterAdded:Connect(function(char)
+    task.wait(0.5)
+    if speedOn then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = BOOST_SPEED end
+    end
+    if godModeEnabled then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.MaxHealth = math.huge hum.Health = math.huge end
+    end
+end)
+
+print("⚡ ADMIN PANEL FOR POWER v3.1 loaded! (Now with Sound ID Player)")
